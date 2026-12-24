@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>Xuper Tv NF</title>
+<style>
+  body { margin: 0; padding: 60px 80px; background: #10141c; color: #fff; font: 32px sans-serif; }
+  h1 { margin: 0 0 40px; font-size: 56px; }
+  button { width: 400px; height: 225px; margin: 0 24px 24px 0; color: #fff; background: #273044; border: 6px solid transparent; border-radius: 12px; font: inherit; vertical-align: top; }
+  button:focus { border-color: #fff; background: #0b63ce; outline: none; }
+  video { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; }
+</style>
+</head>
+<body>
+<h1>Xuper Tv NF</h1>
+<div id="lista"></div>
+<p id="aviso"></p>
+<video id="video"></video>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<script src="catalogo.js"></script>
+<script>
+var video = document.getElementById('video'), aviso = document.getElementById('aviso');
+var lista = document.getElementById('lista'), hls = null, viendo = false;
+
+function cerrar() {
+  viendo = false;
+  if (hls) { hls.destroy(); hls = null; }
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  video.style.display = 'none';
+}
+function fallo() {
+  if (!viendo) return;
+  cerrar();
+  aviso.textContent = 'No se pudo reproducir este video.';
+}
+function reproducir(item) {
+  if (viendo) return;
+  aviso.textContent = '';
+  if (!item.url) { aviso.textContent = 'Agrega la dirección de este video en catalogo.js.'; return; }
+  viendo = true;
+  video.style.display = 'block';
+  if (/\.m3u8(\?|$)/.test(item.url) && window.Hls && Hls.isSupported()) {
+    hls = new Hls();
+    hls.on(Hls.Events.ERROR, function (e, datos) { if (datos.fatal) fallo(); });
+    hls.loadSource(item.url);
+    hls.attachMedia(video);
+  } else {
+    video.src = item.url;
+  }
+  var inicio = video.play();
+  if (inicio && inicio['catch']) inicio['catch'](function () {});
+}
+video.onerror = fallo;
+video.onended = cerrar;
+
+/* Atrás cierra el video. En el inicio, control-remoto.js cierra la app. */
+window.alVolver = function () {
+  if (!viendo) return false;
+  cerrar();
+  return true;
+};
+
+catalogo.forEach(function (item) {
+  var b = document.createElement('button');
+  b.textContent = item.titulo;
+  b.onclick = function () { reproducir(item); };
+  lista.appendChild(b);
+});
+</script>
+<script src="control-remoto.js"></script>
+</body>
+</html>
